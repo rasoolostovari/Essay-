@@ -1,66 +1,176 @@
-# GuardMAS: Runtime Defense for Multi-Agent LLM Systems
+<div align="center">
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+# GuardMAS
 
-Official replication package for **GuardMAS**, a deterministic four-layer runtime defense architecture protecting LLM Multi-Agent Systems (MAS) against Indirect Prompt Injection (IPI), Cross-Agent Permission Laundering, and Human-in-the-Loop (HITL) Approval Fatigue.
+**Deterministic Runtime Defense for Multi-Agent LLM Systems**
 
-## Architectural Overview
+*Preventing Indirect Prompt Injection, Cross-Agent Permission Laundering, and HITL Approval Fatigue*
 
-GuardMAS enforces security invariants outside the LLM's context window across four core modules (`src/`):
-1. **Dynamic Cross-Agent Taint Tracking (`src/taint/`)**: Conservative provenance tagging across tool outputs and inter-agent messages, resilient to LLM-mediated semantic laundering.
-2. **Monotonic Capability Attenuation (`src/capabilities/`)**: Cryptographic capability tokens that monotonically intersect authority budgets upon delegation or taint exposure.
-3. **Deterministic Action Interception (`src/interceptor/guard.py`)**: Pre-execution sink validation enforcing the Non-Amplification Invariant.
-4. **Risk-Stratified Action Staging (`src/interceptor/staging.py`)**: Deduplication, batching, and risk prioritization of soft policy conflicts to mitigate operator approval fatigue.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![Next.js 15](https://img.shields.io/badge/Workbench-Next.js_15-000000?style=flat-square&logo=next.js&logoColor=white)](package.json)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25393658-0f766e?style=flat-square)](https://doi.org/10.5281/zenodo.25393658)
+[![Paper](https://img.shields.io/badge/Paper-PDF-dc2626?style=flat-square&logo=adobeacrobatreader&logoColor=white)](GuardMAS_Paper_Final.pdf)
+
+</div>
+
+---
+
+## Overview
+
+**GuardMAS** is the official replication package and interactive workbench for *“GuardMAS: A Runtime Capability-Attenuated Taint Tracking Framework to Prevent Cascading Prompt Injection in Multi-Agent Systems”*.
+
+Instead of relying on probabilistic prompt filters inside an LLM's context window, GuardMAS enforces security invariants **deterministically outside the model** across four coordinated runtime layers.
+
+---
+
+## Architecture
+
+```text
+Tool Outputs / Untrusted Inputs / Inter-Agent Messages
+                        │
+                        ▼
+  1. Dynamic Cross-Agent Taint Tracking      (src/taint/)
+     Conservative provenance tagging resilient to semantic laundering
+                        │
+                        ▼
+  2. Monotonic Capability Attenuation        (src/capabilities/)
+     Cryptographic tokens intersected on delegation or taint exposure
+                        │
+                        ▼
+  3. Deterministic Action Interception       (src/interceptor/guard.py)
+     Pre-execution sink validation enforcing Non-Amplification
+                        │
+                        ▼
+  4. Risk-Stratified Action Staging          (src/interceptor/staging.py)
+     Deduplication, batching & prioritization to reduce HITL fatigue
+                        │
+                        ▼
+         Allow  /  Stage for Review  /  Deny
+```
+
+---
+
+## Key Highlights
+
+- **Four-Layer Runtime Reference Implementation (`src/`)**: Clean, modular Python implementation covering base/live/mock agents, taint propagation, capability attenuation, interception, action staging, and a unified OpenRouter multi-model LLM interface.
+- **Reproducible Evaluation Suite (`benchmarks/` & `scripts/`)**:
+  - Official **AgentDojo** evaluation pipeline and live un-stubbed runs (`run_official_agentdojo_benchmark.py`, `run_live_api_agentdojo.py`, `scripts/run_live_api_agentdojo_v2.py`, `scripts/run_live_api_agentdojo_v3.py`).
+  - Component-wise **ablation study** (`run_ablation.py`, `scripts/run_full_ablation.ts`).
+  - **Multi-model live LLM evaluation** via OpenRouter (`run_multi_model_benchmark.py`).
+  - **Monte Carlo HITL inspection/fatigue study** (`run_hitl_inspection_study.py`).
+  - Table reproduction script (`run_reproduce_all_tables.py`) and saved summary/trace artifacts.
+- **Interactive Next.js 15 Workbench (`app/`, `components/`, `lib/`)**: Web UI (`GuardMASWorkbench.tsx` and `PaperPreview.tsx`) with API routes for benchmarks, mediation, paper preview, tests, and health checks.
+- **Complete Manuscript & Replication Artifacts**: Full LaTeX sources (`paper/`, `paper_tdsc/`), compiled PDF (`GuardMAS_Paper_Final.pdf`), threat model and submission docs (`docs/`), and Overleaf/arXiv/replication archives.
+- **Automated Unit Verification (`tests/`)**: Dedicated tests for the autonomous PDP, core GuardMAS invariants, and staging/fatigue mitigation.
+
+---
 
 ## Repository Structure
 
 ```text
-├── src/
-│   ├── agents/          # Base, live LLM, and unit-test mock agent implementations
-│   ├── capabilities/    # Capability tokens and monotonic attenuation engine
-│   ├── interceptor/     # Deterministic runtime guard and HITL staging buffer
-│   ├── llm/             # Unified LLM interface & OpenRouter multi-model client
-│   └── taint/           # Provenance tags and cross-agent taint tracker
-├── benchmarks/
-│   ├── run_official_agentdojo_benchmark.py   # Primary AgentDojo evaluation pipeline
-│   ├── run_ablation.py                       # Component-wise ablation study
-│   ├── run_multi_model_benchmark.py          # Live LLM generalization via OpenRouter
-│   ├── run_hitl_inspection_study.py          # Monte Carlo modeling of operator fatigue
-│   └── *.json                                # Pre-computed experimental logs
-├── tests/               # Pytest unit verification suite (unit tests only)
-└── paper/               # Complete LaTeX source & Overleaf build package
+Essay-/
+├── src/                        # Core Python defense framework
+│   ├── agents/                 # Base, live LLM, and mock agent implementations
+│   ├── capabilities/           # Capability tokens & monotonic attenuation
+│   ├── interceptor/            # Deterministic runtime guard & HITL staging buffer
+│   ├── llm/                    # Unified LLM client (OpenRouter multi-model support)
+│   └── taint/                  # Provenance tags & cross-agent taint tracker
+├── benchmarks/                 # AgentDojo, ablation, multi-model, HITL & table scripts
+├── scripts/                    # Live API v2/v3 AgentDojo runners & full ablation traces
+├── tests/                      # Unit tests (guardmas, autonomous PDP, staging & fatigue)
+├── app/                        # Next.js 15 interactive workbench & API routes
+│   └── api/                    # benchmarks, health, mediate, paper, tests
+├── components/                 # GuardMASWorkbench & PaperPreview UI components
+├── lib/guardmas/               # TypeScript GuardMAS runtime utilities
+├── paper/                      # Primary LaTeX manuscript, figures & Overleaf/arXiv zips
+├── paper_tdsc/                 # IEEE TDSC manuscript, supplementary LaTeX & Overleaf zip
+├── docs/                       # THREAT_MODEL.md, ROADMAP.md, submission kit & ablation JSON
+├── CITATION.cff                # Machine-readable citation metadata
+├── GuardMAS_Paper_Final.pdf    # Compiled manuscript PDF
+└── LICENSE                     # MIT License
 ```
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Runtime Framework & Benchmarks** | Python 3.10+, OpenRouter API, AgentDojo evaluation pipelines |
+| **Interactive Workbench** | Next.js 15.2, React 19, TypeScript 5.7, Tailwind CSS v4, Motion |
+| **Paper & Artifacts** | LaTeX (`main.tex`, `supplementary.tex`, `references.bib`), Zenodo archive |
+
+---
 
 ## Quick Start & Reproduction
 
-### 1. Installation
+### 1. Python Framework & Benchmarks
+
 ```bash
 python -m venv venv
 # Windows:
 venv\Scripts\activate
-# Linux/macOS:
+# Linux / macOS:
 source venv/bin/activate
 
-pip install -r requirements.txt
+# Install Python dependencies if using a requirements file in your environment,
+# and optionally configure OpenRouter keys for live LLM runs:
+cp .env.example .env
 ```
 
-### 2. Run Benchmarks
 ```bash
-# 1. Primary AgentDojo evaluation (Official Benchmark)
+# Run unit tests
+python -m unittest discover tests
+
+# Primary AgentDojo benchmark
 python benchmarks/run_official_agentdojo_benchmark.py
 
-# 2. Component-wise ablation study
+# Component-wise ablation study
 python benchmarks/run_ablation.py
 
-# 3. Monte Carlo operator fatigue modeling
+# Monte Carlo HITL fatigue modeling
 python benchmarks/run_hitl_inspection_study.py
 
-# 4. Multi-model live LLM evaluation (requires OpenRouter API key)
+# Live multi-model LLM evaluation (requires OPENROUTER_API_KEY)
 python benchmarks/run_multi_model_benchmark.py
 ```
 
-### 3. Unit Tests
+### 2. Interactive Next.js Workbench
+
 ```bash
-python -m unittest discover tests
+npm install
+cp .env.example .env.local   # Optional: set OPENROUTER_API_KEY for live simulation
+npm run dev                  # http://localhost:3000
 ```
+
+Production build:
+
+```bash
+npm run build
+npm run start
+```
+
+---
+
+## Citation
+
+If you use GuardMAS or its benchmark traces in your research, please cite:
+
+```bibtex
+@software{ostovari_guardmas,
+  author    = {Ostovari, Rasool},
+  title     = {GuardMAS: A Runtime Capability-Attenuated Taint Tracking Framework to Prevent Cascading Prompt Injection in Multi-Agent Systems},
+  doi       = {10.5281/zenodo.25393658},
+  url       = {https://doi.org/10.5281/zenodo.25393658},
+  license   = {MIT}
+}
+```
+
+See [CITATION.cff](CITATION.cff) and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for additional metadata and security assumptions.
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
